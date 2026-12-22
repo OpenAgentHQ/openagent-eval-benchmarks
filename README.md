@@ -22,7 +22,9 @@ Submissions are opt-in, one run at a time. OpenAgent Eval never sends anything o
    oaeval benchmark submit latest --task general_qa
    ```
 
-   The command shows the payload and asks you to confirm, then opens a pre-filled issue in this repository in your browser. Nothing is sent until you select **Submit new issue** on GitHub.
+   The command shows the payload and asks you to confirm, then opens a pre-filled issue in this repository in your browser. The payload is part of the form's address, so GitHub receives it as soon as the form loads. It becomes public only when you select **Submit new issue**.
+
+   Submit the full report that `oaeval run` saved, by its ID or `latest`. A JSON export made with `--output json` keeps only a few example results, so it is rejected.
 
 A check runs on every submission and labels it `valid` or `needs-fix`. A maintainer then reviews it and adds `accepted`, which publishes it to `entries/v1/` and updates `SUMMARY.md`.
 
@@ -72,6 +74,7 @@ These are descriptive distributions, not a leaderboard. Runs use different datas
 ## Privacy
 
 - Entries are public.
+- GitHub receives the payload when your browser loads the form, before you file anything.
 - Because you file the issue from your own GitHub account, your GitHub username is public on it.
 - GitHub sees network details such as your IP address when you file an issue. This project runs no server of its own and keeps no request logs; GitHub's own logging and retention apply.
 - Aggregate scores are not a guarantee of anonymity, especially for a small or unusual dataset.
