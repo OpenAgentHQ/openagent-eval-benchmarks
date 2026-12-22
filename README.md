@@ -41,9 +41,9 @@ Schema version 1, defined in [schema/v1.json](schema/v1.json). Every field is li
 | `task` | One of `general_qa`, `customer_support`, `technical_docs`, `code`, `legal`, `medical`, `finance`, `education`, `ecommerce`, `other` |
 | `pipeline` | `rag` or `agent` |
 | `sample_count` | Successful evaluations in the run, at least 10 |
-| `metrics` | Mean scores of built-in quality metrics, from 0 to 1, rounded to 2 decimal places. Each metric was scored on at least 10 items |
+| `metrics` | Mean scores of built-in quality metrics over the items that didn't fail, from 0 to 1, rounded to 2 decimal places. Each metric was scored on at least 10 such items |
 | `config.retriever` | A built-in retriever name, or `other` |
-| `config.top_k` | Retrieval depth bucket: `1-3`, `4-5`, `6-10`, `11-20` or `21+`, or `null` |
+| `config.top_k` | Retrieval depth bucket: `1-3`, `4-5`, `6-10`, `11-20` or `21+` (an unset `k` counts as the default of 5), or `null` |
 
 Example:
 
