@@ -1,0 +1,17 @@
+name: Removal request
+description: Ask for a published entry to be removed.
+title: "Remove entry "
+labels: [removal-request]
+body:
+  - type: input
+    id: entry
+    attributes:
+      label: Entry
+      description: The entry file or the issue it was submitted in, for example entries/v1/12.json or #12.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason (optional)
+      description: You don't need to give one. Please don't include private details here, since this issue is public.

@@ -1,0 +1,38 @@
+name: Check submission
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: submission-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: startsWith(github.event.issue.title, 'Benchmark:') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - id: result
+        run: python scripts/issue_event.py "$RUNNER_TEMP/comment.md"
+      - name: Label and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          VALID: ${{ steps.result.outputs.valid }}
+        run: |
+          if [ "$VALID" = "true" ]; then
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label submission,valid --remove-label needs-fix
+          else
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --add-label submission,needs-fix --remove-label valid
+          fi
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"

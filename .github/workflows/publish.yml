@@ -1,0 +1,59 @@
+name: Publish entry
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event.label.name == 'accepted'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the label came from a maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
+          case "$permission" in
+            admin|maintain) ;;
+            *) echo "Only maintainers can accept entries ($SENDER has $permission)"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - id: result
+        run: python scripts/issue_event.py "$RUNNER_TEMP/comment.md" --write-entry
+      - name: Commit the entry
+        if: steps.result.outputs.valid == 'true'
+        env:
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          python scripts/summarize.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add entries/v1 SUMMARY.md
+          git commit -m "data: publish entry from #$ISSUE"
+          git push
+      - name: Comment and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          VALID: ${{ steps.result.outputs.valid }}
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+          if [ "$VALID" = "true" ]; then
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason completed
+          else
+            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label accepted --add-label needs-fix
+          fi
