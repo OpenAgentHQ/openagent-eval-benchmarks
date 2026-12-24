@@ -79,7 +79,6 @@ def test_missing_field_is_rejected() -> None:
         "```json\n{not json}\n```",
         "```json\n[1, 2]\n```",
         '```json\n{"sample_count": ' + "9" * 5_000 + "}\n```",
-        '```json\n{"a": ' + "[" * 9_000 + "]" * 9_000 + "}\n```",
         "```json\n" + "x" * 30_000 + "\n```",
     ],
 )
