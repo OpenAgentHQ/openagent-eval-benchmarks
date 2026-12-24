@@ -34,6 +34,19 @@ class SubmissionError(ValueError):
         self.reasons = reasons
 
 
+def parse_json(text: str) -> Any:
+    """Parse untrusted JSON, reporting anything unreadable as a SubmissionError."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SubmissionError([f"Not valid JSON: {exc.msg}."]) from exc
+    except (ValueError, RecursionError) as exc:
+        # A number with thousands of digits, or thousands of nested brackets.
+        raise SubmissionError(
+            ["The JSON holds a number or nesting too large to read."]
+        ) from exc
+
+
 def extract_payload(body: str) -> dict[str, Any]:
     """Return the single JSON payload in an issue body."""
     if len(body.encode("utf-8")) > MAX_BODY_BYTES:
@@ -43,10 +56,7 @@ def extract_payload(body: str) -> dict[str, Any]:
         raise SubmissionError(
             [f"Expected exactly one ```json block, found {len(blocks)}."]
         )
-    try:
-        payload = json.loads(blocks[0])
-    except json.JSONDecodeError as exc:
-        raise SubmissionError([f"The JSON block is not valid JSON: {exc.msg}."]) from exc
+    payload = parse_json(blocks[0])
     if not isinstance(payload, dict):
         raise SubmissionError(["The JSON block must hold one object."])
     return payload
@@ -56,10 +66,13 @@ def validate_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Check a payload against the schema and the rounding rule."""
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema)
-    reasons = [
-        f"{'/'.join(str(p) for p in error.absolute_path) or 'payload'}: {error.message}"
-        for error in sorted(validator.iter_errors(payload), key=str)
-    ]
+    try:
+        reasons = [
+            f"{'/'.join(str(p) for p in error.absolute_path) or 'payload'}: {error.message}"
+            for error in sorted(validator.iter_errors(payload), key=str)
+        ]
+    except RecursionError as exc:
+        raise SubmissionError(["The JSON is nested too deeply to check."]) from exc
     metrics = payload.get("metrics")
     if isinstance(metrics, dict):
         for name, value in metrics.items():
@@ -84,14 +97,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = args.path.read_text(encoding="utf-8")
     try:
-        payload = extract_payload(text) if args.issue_body else json.loads(text)
+        payload = extract_payload(text) if args.issue_body else parse_json(text)
         validate_payload(payload)
     except SubmissionError as exc:
         for reason in exc.reasons:
             print(f"- {reason}")
-        return 1
-    except json.JSONDecodeError as exc:
-        print(f"- Not valid JSON: {exc.msg}")
         return 1
     print("Valid schema v1 entry.")
     return 0
