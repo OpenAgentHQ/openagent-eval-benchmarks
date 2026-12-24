@@ -12,7 +12,7 @@ Before adding the `accepted` label to a `valid` submission, check that:
 - the scores look like a real run, not a test or a duplicate of an earlier entry from the same account;
 - the submitter hasn't asked in the issue for it to be held back.
 
-Adding `accepted` runs the publish workflow. It checks that the label came from a maintainer, validates the payload again, writes it to `entries/v1/<issue number>.json`, regenerates `SUMMARY.md`, comments and closes the issue.
+Adding `accepted` runs the publish workflow. It checks that the label came from a maintainer, validates the payload again, writes it to `entries/v1/<issue number>.json`, regenerates `SUMMARY.md`, comments and closes the issue. You can accept several submissions at once. Each one publishes the text the issue had when you added the label.
 
 To decline a submission, close it as not planned with a short reason.
 

@@ -1,13 +1,15 @@
 """Write SUMMARY.md: score distributions across published entries.
 
-Entries are grouped by task and pipeline. A metric is shown for a group only
-once at least MIN_GROUP_ENTRIES entries report it, so a single submission is
-never shown on its own. Results are descriptive, not a ranking.
+Entries are grouped by task, pipeline and OpenAgent Eval release (1.0, 1.1),
+because a new release can score the same answers differently. A metric is shown
+for a group only once at least MIN_GROUP_ENTRIES entries report it, so a single
+submission is never shown on its own. Results are descriptive, not a ranking.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -17,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ENTRIES_DIR = ROOT / "entries" / "v1"
 SUMMARY_PATH = ROOT / "SUMMARY.md"
 MIN_GROUP_ENTRIES = 3
+#: Metrics where 0 is the best score. Every other metric in the schema is
+#: better when it is higher.
+LOWER_IS_BETTER = frozenset({"hallucination"})
 
 
 def load_entries(entries_dir: Path = ENTRIES_DIR) -> list[dict]:
@@ -35,13 +40,26 @@ def quartiles(values: list[float]) -> tuple[float, float, float]:
     return q1, median, q3
 
 
+def release(entry: dict) -> str:
+    """The major.minor release that scored an entry, or `unknown`."""
+    match = re.match(r"\d+\.\d+", entry["openagent_eval_version"])
+    return match.group() if match else "unknown"
+
+
+def release_order(name: str) -> tuple[int, ...]:
+    """Sort key that puts the newest release first and `unknown` last."""
+    if name == "unknown":
+        return (1,)
+    return (0, *(-int(part) for part in name.split(".")))
+
+
 def render(entries: list[dict]) -> str:
     """The SUMMARY.md text for a list of entries."""
-    groups: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(
+    groups: dict[tuple[str, str, str], dict[str, list[float]]] = defaultdict(
         lambda: defaultdict(list)
     )
     for entry in entries:
-        key = (entry["task"], entry["pipeline"])
+        key = (entry["task"], entry["pipeline"], release(entry))
         for name, value in entry["metrics"].items():
             groups[key][name].append(float(value))
 
@@ -52,12 +70,18 @@ def render(entries: list[dict]) -> str:
         "Each row shows how submitted runs are spread, not a ranking: runs use "
         "different datasets, models and settings, so treat comparisons as rough.",
         "",
-        f"Published entries: {len(entries)}. A metric appears for a task once "
-        f"{MIN_GROUP_ENTRIES} or more entries report it.",
+        "Higher is better unless a metric says otherwise. Each OpenAgent Eval release "
+        "has its own table, because a new release can score the same answers "
+        "differently.",
+        "",
+        f"Published entries: {len(entries)}. A metric appears for a task and release "
+        f"once {MIN_GROUP_ENTRIES} or more entries report it.",
         "",
     ]
     shown = False
-    for (task, pipeline), metrics in sorted(groups.items()):
+    for (task, pipeline, version), metrics in sorted(
+        groups.items(), key=lambda group: (*group[0][:2], release_order(group[0][2]))
+    ):
         rows = [
             (name, values)
             for name, values in sorted(metrics.items())
@@ -67,14 +91,17 @@ def render(entries: list[dict]) -> str:
             continue
         shown = True
         lines += [
-            f"## {task} ({pipeline})",
+            f"## {task} ({pipeline}), OpenAgent Eval {version}",
             "",
             "| Metric | Entries | 25th percentile | Median | 75th percentile |",
             "|--------|--------:|----------------:|-------:|----------------:|",
         ]
         for name, values in rows:
             q1, median, q3 = quartiles(sorted(values))
-            lines.append(f"| `{name}` | {len(values)} | {q1:.2f} | {median:.2f} | {q3:.2f} |")
+            label = f"`{name}`"
+            if name in LOWER_IS_BETTER:
+                label += " (lower is better)"
+            lines.append(f"| {label} | {len(values)} | {q1:.2f} | {median:.2f} | {q3:.2f} |")
         lines.append("")
     if not shown:
         lines += ["No task has enough entries to show yet.", ""]
@@ -82,7 +109,7 @@ def render(entries: list[dict]) -> str:
 
 
 def main() -> int:
-    SUMMARY_PATH.write_text(render(load_entries()), encoding="utf-8")
+    SUMMARY_PATH.write_text(render(load_entries()), encoding="utf-8", newline="\n")
     return 0
 
 

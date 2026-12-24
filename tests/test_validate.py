@@ -78,6 +78,8 @@ def test_missing_field_is_rejected() -> None:
         ISSUE_BODY + ISSUE_BODY,
         "```json\n{not json}\n```",
         "```json\n[1, 2]\n```",
+        '```json\n{"sample_count": ' + "9" * 5_000 + "}\n```",
+        '```json\n{"a": ' + "[" * 9_000 + "]" * 9_000 + "}\n```",
         "```json\n" + "x" * 30_000 + "\n```",
     ],
 )
@@ -91,3 +93,11 @@ def test_every_reason_is_reported() -> None:
         validate_payload(changed(sample_count=1, task="nope"))
 
     assert len(excinfo.value.reasons) == 2
+
+
+@pytest.mark.parametrize("depth", [100, 900, 3_000, 9_000])
+def test_deep_nesting_is_rejected(depth: int) -> None:
+    nested = '{"a": ' + "[" * depth + "]" * depth + "}"
+
+    with pytest.raises(SubmissionError):
+        validate_payload(extract_payload(f"```json\n{nested}\n```"))

@@ -67,9 +67,13 @@ Example:
 
 ## Reading the results
 
-[SUMMARY.md](SUMMARY.md) shows the 25th percentile, median and 75th percentile of each metric per task and pipeline. A metric appears for a task only once 3 or more entries report it, so no single submission is shown on its own.
+[SUMMARY.md](SUMMARY.md) shows the 25th percentile, median and 75th percentile of each metric per task, pipeline and OpenAgent Eval release. A metric appears in a table only once 3 or more entries report it, so no single submission is shown on its own.
 
 These are descriptive distributions, not a leaderboard. Runs use different datasets, models and settings, so a higher median does not mean one setup is better than another.
+
+- **Direction:** higher is better, except for `hallucination`, where 0 is the best score.
+- **Releases:** entries are grouped by release, such as 1.0 or 1.1, because a new release can score the same answers differently. For example, 1.1 changed `answer_relevancy`, `safety` and `hallucination`.
+- **Scoring method:** some metrics, such as `faithfulness` and `hallucination`, use a language model when it is installed and simpler word matching when it isn't. Entries don't record which one was used, so scores for the same metric may not be directly comparable.
 
 ## Privacy
 
