@@ -1,0 +1,20 @@
+{
+  "config": {
+    "retriever": "memory",
+    "top_k": "4-5"
+  },
+  "metrics": {
+    "answer_relevancy": 0.69,
+    "f1_score": 0.14,
+    "mrr": 0.15,
+    "ndcg": 0.18,
+    "recall_at_k": 0.26,
+    "rouge": 0.17,
+    "semantic_similarity": 0.83
+  },
+  "openagent_eval_version": "1.1.1",
+  "pipeline": "rag",
+  "sample_count": 50,
+  "schema_version": 1,
+  "task": "legal"
+}
